@@ -1,0 +1,3 @@
+-- Base de datos de Traccar.
+-- Las tablas de la aplicacion se inicializan
+-- cuando Traccar se conecta a PostgreSQL.
