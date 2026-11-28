@@ -1,0 +1,33 @@
+﻿name: CI - Validacion del proyecto
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: Validar estructura y archivos
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+
+      - name: Verificar archivos requeridos
+        run: |
+          test -f README.md
+          test -f app/traccar/compose.yaml
+          test -f app/postgres/init.sql
+          test -f .env.example
+          echo "Todos los archivos requeridos existen."
+
+      - name: Validar estructura del proyecto
+        run: |
+          test -d app
+          test -d docs
+          test -d monitoring
+          test -d terraform
+          echo "La estructura del proyecto es correcta."
