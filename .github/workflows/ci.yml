@@ -11,10 +11,29 @@ jobs:
   validate:
     name: Validar estructura y configuracion
     runs-on: ubuntu-latest
-
+    services:
+      localstack:
+        image: localstack/localstack:3.8
+        ports:
+          - 4566:4566
+        env:
+          SERVICES: s3
+          AWS_DEFAULT_REGION: us-east-1
     steps:
       - name: Descargar codigo
         uses: actions/checkout@v4
+        
+      - name: Esperar disponibilidad de LocalStack
+        run: |
+          for i in {1..30}; do
+            if curl -s http://localhost:4566/_localstack/health | grep -q '"s3": "available"'; then
+              echo "LocalStack S3 esta disponible."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "LocalStack no estuvo disponible."
+          exit 1
 
       - name: Configurar Python
         uses: actions/setup-python@v5
@@ -89,6 +108,15 @@ jobs:
           terraform plan -var-file="environments/prod.tfvars" -out=prod.tfplan
         working-directory: terraform
         
+      - name: Desplegar bucket S3 en LocalStack (Dev)
+        run: |
+          terraform workspace select dev
+          terraform apply -auto-approve dev.tfplan
+        working-directory: terraform
+        env:
+          AWS_ACCESS_KEY_ID: test
+          AWS_SECRET_ACCESS_KEY: test
+          AWS_DEFAULT_REGION: us-east-1
       - name: Validar configuracion Terraform
         run: terraform validate
         working-directory: terraform
