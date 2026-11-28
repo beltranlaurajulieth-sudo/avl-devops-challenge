@@ -158,9 +158,16 @@ jobs:
           POSTGRES_PASSWORD: challenge-local-only
         run: |
           docker compose -f app/traccar/compose.yaml exec -T database \
-            psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+            createdb -U "$POSTGRES_USER" traccar_restore
+
+          docker compose -f app/traccar/compose.yaml exec -T database \
+            psql -U "$POSTGRES_USER" -d traccar_restore < backup.sql
+
+          docker compose -f app/traccar/compose.yaml exec -T database \
+            psql -U "$POSTGRES_USER" -d traccar_restore \
             -c "SELECT COUNT(*) FROM tc_users;"
-          echo "La base de datos responde correctamente."
+
+          echo "Restauracion del backup completada correctamente."
           
       - name: Validar configuracion Terraform
         run: terraform validate
