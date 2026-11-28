@@ -31,6 +31,8 @@ jobs:
           test -f app/traccar/compose.yaml
           test -f app/postgres/init.sql
           test -f .env.example
+          test -f terraform/main.tf
+          test -f terraform/variables.tf
           echo "Todos los archivos requeridos existen."
 
       - name: Validar estructura del proyecto
@@ -64,3 +66,18 @@ jobs:
           print("Servicios database y traccar encontrados.")
           print("Volumen persistente configurado.")
           PY
+
+      - name: Configurar Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Verificar formato Terraform
+        run: terraform fmt -check -recursive
+        working-directory: terraform
+
+      - name: Inicializar Terraform
+        run: terraform init -backend=false
+        working-directory: terraform
+
+      - name: Validar configuracion Terraform
+        run: terraform validate
+        working-directory: terraform
