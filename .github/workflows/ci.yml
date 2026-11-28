@@ -84,7 +84,18 @@ jobs:
           print("Servicios database y traccar encontrados.")
           print("Volumen persistente configurado.")
           PY
+      - name: Crear y validar backup de PostgreSQL
+        env:
+          POSTGRES_DB: traccar
+          POSTGRES_USER: traccar_user
+          POSTGRES_PASSWORD: challenge-local-only
+        run: |
+          docker compose -f app/traccar/compose.yaml exec -T database \
+            pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB" > backup.sql
 
+          test -s backup.sql
+          echo "Backup creado correctamente."
+          ls -lh backup.sql
       - name: Configurar Terraform
         uses: hashicorp/setup-terraform@v3
 
