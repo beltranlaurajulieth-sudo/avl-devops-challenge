@@ -11,7 +11,7 @@ terraform {
 }
 
 provider "aws" {
-  region                      = "us-east-1"
+  region                      = var.aws_region
   access_key                  = "test"
   secret_key                  = "test"
   skip_credentials_validation = true
@@ -19,7 +19,7 @@ provider "aws" {
   skip_metadata_api_check     = true
 
   endpoints {
-    s3 = "http://localhost:4566"
+    s3 = var.s3_endpoint
   }
 
   s3_use_path_style = true
