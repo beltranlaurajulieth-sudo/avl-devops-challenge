@@ -172,3 +172,14 @@ jobs:
       - name: Validar configuracion Terraform
         run: terraform validate
         working-directory: terraform
+        
+  production-approval:
+    name: Aprobacion manual para produccion
+    if: github.event_name == 'workflow_dispatch'
+    needs: validate
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    steps:
+      - name: Confirmar aprobacion de produccion
+        run: echo "Aprobacion recibida. Ambiente production habilitado."
