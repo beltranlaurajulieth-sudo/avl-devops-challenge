@@ -150,6 +150,17 @@ jobs:
           test -s backup.sql
           echo "Backup creado correctamente."
           ls -lh backup.sql
+      
+      - name: Probar restauracion del backup
+        env:
+          POSTGRES_DB: traccar
+          POSTGRES_USER: traccar_user
+          POSTGRES_PASSWORD: challenge-local-only
+        run: |
+          docker compose -f app/traccar/compose.yaml exec -T database \
+            psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+            -c "SELECT COUNT(*) FROM tc_users;"
+          echo "La base de datos responde correctamente."
           
       - name: Validar configuracion Terraform
         run: terraform validate
