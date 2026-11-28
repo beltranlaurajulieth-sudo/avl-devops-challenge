@@ -1,57 +1,122 @@
-﻿# AVL DevOps Challenge
+# AVL DevOps Challenge
 
 ## 1. Descripción
-Implementación de una solución de despliegue y automatización para Traccar utilizando PostgreSQL como base de datos.
 
-## 2. Objetivo
-Diseñar una estrategia de despliegue para tres ambientes:
-- Development (Dev)
-- User Acceptance Testing (UAT)
-- Production (Prod)
+Solución de laboratorio para automatizar la validación y ejecución de Traccar con PostgreSQL, utilizando infraestructura como código, GitHub Actions y Docker Compose.
 
-La solución contempla automatización CI/CD, infraestructura como código, observabilidad, respaldo y recuperación.
+## 2. Arquitectura
 
-## 3. Arquitectura prevista
+La solución utiliza:
 
-- Traccar: aplicación de seguimiento GPS.
-- PostgreSQL: almacenamiento persistente de datos.
-- GitHub: control de versiones.
-- GitHub Actions: automatización de pipelines.
-- Terraform/OpenTofu: infraestructura como código.
-- Floci: emulación de servicios AWS, sujeta a disponibilidad de recursos.
-- Grafana: visualización y monitoreo.
+- GitHub para control de versiones.
+- GitHub Actions para automatización CI.
+- Terraform para infraestructura como código.
+- LocalStack para emular AWS S3.
+- Docker Compose para Traccar y PostgreSQL.
+- PostgreSQL para almacenamiento persistente.
+- GitHub Environments para aprobación manual de producción.
 
-## 4. Seguridad
-- Las credenciales se gestionan mediante variables de entorno y secretos.
-- Los archivos con información sensible no se publican en Git.
-- Se utiliza `.env.example` como plantilla de configuración.
+Diagrama: [Ver arquitectura](docs/arquitectura.md).
 
-## 5. Observabilidad
-Se contempla monitoreo de:
-- Disponibilidad de los servicios.
-- Errores de aplicación.
+Decisiones técnicas: [Ver decisiones](docs/decisiones-tecnicas.md).
+
+## 3. Estructura del proyecto
+
+```text
+.
+├── .github/workflows/ci.yml
+├── app/
+│   ├── postgres/init.sql
+│   └── traccar/compose.yaml
+├── docs/
+│   ├── arquitectura.md
+│   └── decisiones-tecnicas.md
+├── monitoring/
+├── terraform/
+│   ├── environments/
+│   ├── main.tf
+│   ├── storage.tf
+│   └── variables.tf
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+## 4. Ejecución local
+
+Requisitos:
+- Docker y Docker Compose.
+- Git.
+
+Configurar variables de entorno usando `.env.example` como referencia.
+
+Ejecutar:
+
+```bash
+docker compose -f app/traccar/compose.yaml up -d
+```
+
+Acceso a Traccar:
+
+`http://localhost:8082`
+
+Detener servicios:
+
+```bash
+docker compose -f app/traccar/compose.yaml down
+```
+
+## 5. Infraestructura como código
+
+Terraform administra un bucket S3 de laboratorio mediante LocalStack.
+
+El bucket incluye:
+- Versionamiento.
+- Cifrado del lado del servidor AES256.
+- Bloqueo de acceso público.
+
+Los planes de los ambientes Dev, UAT y Prod se validan en CI. Se aplicó infraestructura únicamente en Dev dentro del LocalStack temporal de GitHub Actions.
+
+## 6. Respaldo y recuperación
+
+El pipeline:
+1. Genera un respaldo PostgreSQL con `pg_dump`.
+2. Comprueba que el archivo exista y tenga contenido.
+3. Crea una base de datos independiente.
+4. Recupera el respaldo con `psql`.
+5. Comprueba la tabla de usuarios.
+
+## 7. Automatización y seguridad
+
+GitHub Actions valida estructura, configuración YAML y Terraform, y comprueba el funcionamiento de Traccar y PostgreSQL.
+
+Se configuró y probó la aprobación manual del GitHub Environment `production`.
+
+Las credenciales de laboratorio se gestionan mediante variables de entorno. Los archivos `.env` están excluidos del repositorio.
+
+## 8. Observabilidad
+
+Se documentaron tres señales:
+- Disponibilidad.
+- Errores.
 - Uso de recursos.
 
-## 6. Estructura del repositorio
+La integración de Grafana y alertas automáticas queda como mejora futura.
 
-- `app/`: configuración de Traccar y PostgreSQL.
-- `docs/`: documentación y decisiones técnicas.
-- `monitoring/`: configuración de observabilidad.
-- `terraform/`: infraestructura como código.
-- `.github/`: automatización CI/CD.
+## 9. Limitaciones
 
-## 7. Estado del proyecto
+- LocalStack se utiliza como alternativa de laboratorio a Floci.
+- Los recursos de LocalStack son temporales y no persisten entre ejecuciones.
+- No se implementó todavía la promoción de una misma imagen SHA entre Dev, UAT y Prod.
+- La aprobación manual está validada, pero no existe un despliegue real de la aplicación en producción.
+- La observabilidad está documentada, no desplegada.
 
-- [x] Estructura inicial del repositorio.
-- [x] Configuración base de PostgreSQL.
-- [x] Configuración de Traccar con PostgreSQL.
-- [x] Protección de archivos sensibles.
-- [ ] Validación del despliegue.
-- [ ] Automatización CI/CD.
-- [ ] Infraestructura como código.
-- [ ] Observabilidad.
-- [ ] Respaldo y recuperación.
-- [ ] Pruebas de despliegue y rollback.
+## 10. Evidencias
 
-## 8. Consideraciones del entorno
-El equipo disponible cuenta con 4 GB de RAM. Por esta razón, se priorizarán alternativas ligeras y servicios accesibles desde navegador, documentando las limitaciones técnicas encontradas.
+Consultar las ejecuciones de GitHub Actions:
+
+[Ver workflows](../../actions).
+
+## 11. Autoría
+
+Proyecto desarrollado como parte del AVL DevOps Challenge.
