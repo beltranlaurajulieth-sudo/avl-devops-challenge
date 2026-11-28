@@ -117,6 +117,27 @@ jobs:
           AWS_ACCESS_KEY_ID: test
           AWS_SECRET_ACCESS_KEY: test
           AWS_DEFAULT_REGION: us-east-1
+
+      - name: Desplegar y validar Traccar con PostgreSQL
+        env:
+          POSTGRES_DB: traccar
+          POSTGRES_USER: traccar_user
+          POSTGRES_PASSWORD: challenge-local-only
+        run: |
+          docker compose -f app/traccar/compose.yaml up -d
+
+          for i in {1..36}; do
+            if curl -s -o /dev/null -w "%{http_code}" http://localhost:8082 | grep -qE "200|302"; then
+              echo "Traccar esta respondiendo correctamente."
+              docker compose -f app/traccar/compose.yaml ps
+              exit 0
+            fi
+            sleep 5
+          done
+
+          echo "Traccar no respondio dentro del tiempo esperado."
+          docker compose -f app/traccar/compose.yaml logs --tail=80
+          exit 1
       - name: Validar configuracion Terraform
         run: terraform validate
         working-directory: terraform
